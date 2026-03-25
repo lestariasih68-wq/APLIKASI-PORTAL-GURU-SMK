@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Portal SMKN 1 SPM</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body{margin:0;font-family:sans-serif;background:#f4f6f9}.container{display:flex;height:100vh}.sidebar{width:220px;background:#2c3e50;color:#fff;padding:20px}.main{flex:1;padding:30px}.menu-item{padding:12px;cursor:pointer;margin-bottom:5px;border-radius:4px;background:#34495e}.menu-item:hover{background:#1abc9c}.card{background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,.1);margin-bottom:20px}h2{margin-top:0;color:#2c3e50}table{width:100%;border-collapse:collapse;margin-top:15px}th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="sidebar">
+        <h3 style="text-align:center">SMKN 1 SPM</h3>
+        <hr style="border-color:#fff">
+        <!-- PERHATIAN: Tidak ada onclick di sini, cuma ID -->
+        <div class="menu-item" id="tombol-dashboard"><i class="fas fa-home"></i> Dashboard</div>
+        <div class="menu-item" id="tombol-siswa"><i class="fas fa-users"></i> Data Siswa</div>
+    </div>
+    <div class="main">
+        <div id="page-dashboard">
+            <div class="card">
+                <h2>Dashboard</h2>
+                <p>Selamat Datang, Bapak Guru.</p>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                <div class="card">
+                    <h3 id="stat-kelas">0</h3>
+                    <p>Total Kelas</p>
+                </div>
+                <div class="card">
+                    <h3 id="stat-siswa">0</h3>
+                    <p>Total Siswa</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-siswa" style="display:none;">
+            <div class="card">
+                <h2>Data Siswa</h2>
+                <p id="info-text">Memuat data...</p>
+                <table id="tbl-siswa" style="display:none;">
+                    <thead><tr><th>Nama</th><th>Kelas</th></tr></thead>
+                    <tbody id="body-siswa"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. KONEKSI DATABASE
+    const SUPABASE_URL = 'https://zcvjyqnxiltebrzvxbyw.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpjdmp5cW54aWx0ZWJyenZ4Ynl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzNTkyMzUsImV4cCI6MjA4OTkzNTIzNX0.ri5XauFqtZPmtgPLzHNX-QxML3jiJZAxciyDfSJnGEs';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // 2. FUNGSI GANTI HALAMAN
+    function showPage(page) {
+        document.getElementById('page-dashboard').style.display = 'none';
+        document.getElementById('page-siswa').style.display = 'none';
+        
+        if (page === 'dashboard') {
+            document.getElementById('page-dashboard').style.display = 'block';
+        } else if (page === 'siswa') {
+            document.getElementById('page-siswa').style.display = 'block';
+            loadSiswa();
+        }
+    }
+
+    // 3. FUNGSI AMBIL DATA
+    async function loadSiswa() {
+        const { data, error } = await supabase.from('siswa').select('nama, kelas(nama_kelas)');
+        if (error) { document.getElementById('info-text').innerText = "Error: "+error.message; return; }
+        if (data.length === 0) { document.getElementById('info-text').innerText = "Data kosong."; return; }
+        
+        document.getElementById('tbl-siswa').style.display = 'table';
+        document.getElementById('info-text').style.display = 'none';
+        
+        const tbody = document.getElementById('body-siswa');
+        tbody.innerHTML = ''; // Bersihkan dulu
+        data.forEach(item => {
+            let tr = document.createElement('tr');
+            tr.innerHTML = `<td>${item.nama}</td><td>${item.kelas ? item.kelas.nama_kelas : '-'}</td>`;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // 4. PASANG TOMBOL (INI CARA AMAN)
+    // Kita cari tombol berdasarkan ID, lalu pasang perintahnya di belakang layar
+    document.getElementById('tombol-dashboard').addEventListener('click', function() {
+        showPage('dashboard');
+    });
+
+    document.getElementById('tombol-siswa').addEventListener('click', function() {
+        showPage('siswa');
+    });
+
+    // 5. CEK KONEKSI AWAL
+    (async () => {
+        const { count, error } = await supabase.from('kelas').select('*', { count: 'exact', head: true });
+        if (!error) {
+            document.getElementById('stat-kelas').innerText = count;
+        } else {
+            console.error(error);
+        }
+    })();
+</script>
+</body>
+</html>
